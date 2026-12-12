@@ -35,8 +35,27 @@ app.use(cors({
 
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/api/health", (req, res) => {
-    res.json({ message: "Welcome to SecureFile API", status: "Running" });
+app.get("/api/health", async (req, res) => {
+    const uri = (process.env.MONGO_URI || "").trim();
+    const result = {
+        message: "Welcome to SecureFile API",
+        status: "Running",
+        mongoUriSet: Boolean(uri),
+        mongoUriScheme: uri.split("://")[0] || null,
+        jwtSecretSet: Boolean(process.env.JWT_SECRET),
+        aesSecretValid: /^[a-fA-F0-9]{64}$/.test(process.env.AES_SECRET || "")
+    };
+
+    try {
+        await connectDB();
+        result.database = "connected";
+    } catch (error) {
+        result.database = "failed";
+        // Reason only, with any connection string removed
+        result.databaseError = String(error.message).replace(/mongodb(\+srv)?:\/\/\S+/gi, "[uri]");
+    }
+
+    res.json(result);
 });
 
 // Connect to MongoDB before any API route (the connection is reused)

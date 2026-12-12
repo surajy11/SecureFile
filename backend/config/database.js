@@ -5,12 +5,15 @@ let connection = null;
 // One shared connection, reused between requests on Vercel
 const connectDB = () => {
     if (!connection) {
-        if (!process.env.MONGO_URI) {
+        // Tolerate spaces or quotes pasted around the value in Vercel
+        const uri = (process.env.MONGO_URI || "").trim().replace(/^["']|["']$/g, "");
+
+        if (!uri) {
             return Promise.reject(new Error("MONGO_URI is not set"));
         }
 
         connection = mongoose
-            .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 8000 })
+            .connect(uri, { serverSelectionTimeoutMS: 8000 })
             .catch((error) => {
                 connection = null; // retry on the next request
                 throw error;
